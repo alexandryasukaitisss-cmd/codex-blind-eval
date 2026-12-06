@@ -323,14 +323,18 @@ def invoke_command(command_template, task, variant, timeout):
         return checked_text(raw, "runner answer", limit=128_000)
 
 
-def blind_sheet(root, plan):
+def complete_pairs(root, plan):
     sheet = []
     for task in plan["tasks"]:
         answers = {letter: stored_answer(answer_path(root, task["id"], letter)) for letter in LETTERS}
         if any(text is None for text in answers.values()):
             raise ValueError("complete all answer pairs before judging")
         sheet.append({"id": task["id"], "prompt": task["prompt"], **answers})
-    write_json(root / "blind.json", sheet)
+    return sheet
+
+
+def blind_sheet(root, plan):
+    write_json(root / "blind.json", complete_pairs(root, plan))
     if not (root / "votes.json").exists():
         write_json(root / "votes.json", {task["id"]: "" for task in plan["tasks"]})
 
@@ -397,6 +401,51 @@ def reveal(root):
     return result
 
 
+def markdown_literal(text):
+    # A model's own fences, HTML, and image links must remain report content.
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return fence + "\n" + text + ("" if text.endswith("\n") else "\n") + fence
+
+
+def export_md(root, *, with_reveal=False):
+    sheet = complete_pairs(root, read_run(root))
+    lines = ["# Pairwise evaluation", ""]
+    verdicts = {}
+    if with_reveal:
+        result = reveal(root)
+        verdicts = {pair["id"]: pair for pair in result["pairs"]}
+        # Prefer the named baseline; otherwise use the first variant alphabetically.
+        first, second = sorted(result["wins"], key=lambda name: (name != "baseline", name))
+        lengths = {first: [], second: []}
+        for row in sheet:
+            for letter in LETTERS:
+                lengths[verdicts[row["id"]][letter]].append(len(row[letter]))
+        count = len(sheet)
+        delta = sum((b - a) / a for a, b in zip(lengths[first], lengths[second])) * 100 / count
+        lines.extend([
+            "## Summary", "",
+            f"| Metric | {first} | {second} |", "| --- | ---: | ---: |",
+            f"| Wins | {result['wins'][first]} | {result['wins'][second]} |",
+            f"| Avg characters | {sum(lengths[first])/count:.1f} | {sum(lengths[second])/count:.1f} |",
+            "", "| Across all pairs | Result |", "| --- | ---: |",
+            f"| Ties | {result['ties']} |", f"| Skips | {result['skips']} |",
+            f"| Avg character delta ({second} vs {first}, per task) | {delta:+.1f}% |", "",
+        ])
+    for row in sheet:
+        lines.extend([f"## {row['id']}", "", "**Prompt**", "", markdown_literal(row["prompt"]), ""])
+        for letter in LETTERS:
+            answer = row[letter]
+            lines.extend([f"**Answer {letter}** ({len(answer.split())} words, {len(answer)} characters)",
+                          "", markdown_literal(answer), ""])
+        if with_reveal:
+            verdict = verdicts[row["id"]]
+            lines.extend(["<details><summary>Reveal labels & verdict</summary>", "",
+                          f"- A = {verdict['A']}", f"- B = {verdict['B']}",
+                          f"- Vote: {verdict['vote']}", "", "</details>", ""])
+    return "\n".join(lines)
+
+
 def demo(root):
     tasks = [{"id": "validate-csv", "prompt": "Explain how to verify a CSV import with duplicate rows."}]
     variants = {"baseline": {"instructions": ""}, "verify": {"instructions": "Name a concrete check."}}
@@ -415,9 +464,12 @@ def demo(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "prepare", "run", "reveal"):
+    for name in ("demo", "prepare", "run", "reveal", "export-md"):
         sub = commands.add_parser(name)
         sub.add_argument("directory", type=Path)
+        if name == "export-md":
+            sub.add_argument("--out", type=Path)
+            sub.add_argument("--with-reveal", action="store_true")
         if name == "prepare":
             sub.add_argument("--tasks", required=True, type=Path)
             sub.add_argument("--variants", required=True, type=Path)
@@ -446,6 +498,31 @@ def main():
                 command_template=args.command_template,
             )
             print("Wrote blind.json and votes.json.")
+        elif args.command == "export-md":
+            report = export_md(root, with_reveal=args.with_reveal)
+            if args.out is None:
+                sys.stdout.write(report)
+            else:
+                target = args.out.parent.resolve() / args.out.name
+                base = root.resolve()
+                protected_files = ("run.json", "votes.json", "blind.json", ".busy")
+                protected_dirs = ("answers", "profile")
+                same_artifact = any(
+                    (base / item).exists() and target.exists() and os.path.samefile(target, base / item)
+                    for item in protected_files
+                )
+                in_protected_dir = False
+                try:
+                    rel = target.relative_to(base)
+                    if rel.parts and rel.parts[0].lower() in protected_dirs:
+                        in_protected_dir = True
+                except ValueError:
+                    pass
+                if (same_artifact
+                        or (target.parent == base and target.name.lower() in protected_files)
+                        or in_protected_dir):
+                    raise ValueError("report cannot replace a run artifact")
+                atomic_write(args.out, report)
         else:
             print(json.dumps(reveal(root), ensure_ascii=False, indent=2))
     except (OSError, ValueError) as exc:

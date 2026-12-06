@@ -11,6 +11,8 @@ Did a change to your `AGENTS.md`, `CLAUDE.md`, or system instructions make answe
 
 The tool randomizes labels and execution order independently for each task. It saves only complete answers, resumes missing attempts, and keeps ties and skipped pairs separate. You supply the tasks and judge the answers.
 
+> **Live blind benchmark:** **[Owner Lens (12 lines) vs Empty Baseline →](benchmarks/owner-lens-ab/README.md)** — a real 12-task blind run (`4–3–5` consensus, `+21.9%` verbosity cost, 3 unanimous wins & 2 regressions found in this blind run). Judge every pair blind yourself before expanding `<details>`, or reuse the starter kit in [`examples/owner-lens/`](examples/owner-lens/).
+
 ![Blind A/B terminal reveal output](docs/demo-terminal.png)
 
 ## Try it offline
@@ -29,6 +31,15 @@ python3 blind_eval.py reveal runs/demo
 ~~~
 
 The demo uses fictional answers. The run directory must be new.
+
+Export a completed set of answers for a reviewer. The first command needs no votes and keeps the labels hidden. After voting, the second writes a summary and a collapsed verdict for each task.
+
+~~~sh
+python3 blind_eval.py export-md runs/demo > blind.md
+python3 blind_eval.py export-md runs/demo --with-reveal --out results.md
+~~~
+
+Counts include stored whitespace; words are separated by whitespace. The character delta is the mean of the per-task percentage differences relative to `baseline` (or the alphabetically first variant). For a ready-to-run comparison with eight engineering scenarios and four short controls, use the task and variant files in [the Owner Lens example](examples/owner-lens/).
 
 ## Compare your own instructions
 

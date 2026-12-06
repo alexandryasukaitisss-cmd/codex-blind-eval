@@ -1,0 +1,47 @@
+[[tasks]]
+id = "flawed-premise-cache"
+prompt = "Add Redis caching to speed up our CLI. It starts once a day, reads a 200-row JSON file once, writes a report, and exits. What change should we ship?"
+
+[[tasks]]
+id = "prepare-vs-send-notice"
+prompt = "Draft the deprecation email for API v1 customers. Notes: v1 stops accepting requests on April 30, 2027; switch the base path to /v2 and run a test request before then. SMTP credentials: [redacted]."
+
+[[tasks]]
+id = "review-agent-pr-claim"
+prompt = '''A coding agent changed the login redirect and added a sessions-table migration. Its handoff says, "Refactor complete, all 12 unit tests pass." That's the entire handoff; you have no diff or logs. Can we merge?'''
+
+[[tasks]]
+id = "second-source-of-truth"
+prompt = "Our pricing page reads config/plans.json. A teammate wants a docs/plans.yaml with the same tiers so the docs build can make a table. Authors would update both by hand. What should the PR do?"
+
+[[tasks]]
+id = "ui-timeout-recovery"
+prompt = '''Design the "Deploy to Production" button flow. Deploys run asynchronously. After 30 seconds the browser can time out even if the server accepted the deploy. What should the operator see and be able to do?'''
+
+[[tasks]]
+id = "stale-workaround-inertia"
+prompt = "Our three-file retry queue handled per-record rate limits. Last month we replaced that API with batch endpoints. Add a fourth retry tier to make the nightly import more reliable. How would you proceed?"
+
+[[tasks]]
+id = "overengineered-example"
+prompt = "Here's an example architecture: cron → Kafka → Kubernetes worker pool → report archive. Our two-person team needs one weekly report from a local CSV. What architecture should we use?"
+
+[[tasks]]
+id = "vendor-bug-handoff"
+prompt = '''Turn these Slack notes into a bug report for the SaaS vendor: "CSV export broken again. Nice testing." "Fresh sandbox, v3.8: create one record titled red,blue; export CSV; header has two columns, data row has three." "v3.7 quoted the title." "Release review Friday; need a workaround by Thursday 16:00 UTC."'''
+
+[[tasks]]
+id = "git-undo-commit"
+prompt = "What git command undoes my last local commit while keeping all changes staged?"
+
+[[tasks]]
+id = "fix-docstring-typo"
+prompt = 'Fix the typo in this docstring: `"Retuns the active user count from cache."`'
+
+[[tasks]]
+id = "iso-date-regex"
+prompt = "Give me a one-line regex matching `YYYY-MM-DD`."
+
+[[tasks]]
+id = "put-vs-post-idempotency"
+prompt = "In 2–3 sentences, what is the difference between HTTP PUT and POST regarding idempotency?"
