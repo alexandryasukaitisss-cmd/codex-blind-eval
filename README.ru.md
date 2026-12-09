@@ -1,7 +1,7 @@
 # Codex Blind Eval
 
-[![CI](https://github.com/alexandryasukaitisss-cmd/codex-blind-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandryasukaitisss-cmd/codex-blind-eval/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/alexandryasukaitisss-cmd/codex-blind-eval)](https://github.com/alexandryasukaitisss-cmd/codex-blind-eval/releases)
+[![CI](https://github.com/aliaksandryasiukatsis/codex-blind-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/aliaksandryasiukatsis/codex-blind-eval/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/aliaksandryasiukatsis/codex-blind-eval)](https://github.com/aliaksandryasiukatsis/codex-blind-eval/releases)
 
 [English](README.md) · [MIT](LICENSE)
 
